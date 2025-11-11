@@ -1,0 +1,193 @@
+// Simple Java backend with HTML/CSS frontend for Username and Password display
+
+// Backend: Simple Java HTTP server to serve HTML and handle POST request
+
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+
+public class SimpleWebApp {
+
+public static void main(String[] args) throws IOException {
+int port = 8080;
+ServerSocket serverSocket = new ServerSocket(port);
+System.out.println("Server started at http://localhost:" + port);
+
+while (true) {
+Socket clientSocket = serverSocket.accept();
+new Thread(() -> handleClient(clientSocket)).start();
+}
+}
+
+private static void handleClient(Socket socket) {
+try (
+BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+OutputStream out = socket.getOutputStream()
+) {
+String line;
+StringBuilder request = new StringBuilder();
+while (!(line = in.readLine()).isEmpty()) {
+request.append(line + "\r\n");
+}
+
+// Read POST body if present
+String contentLengthHeader = request.toString().toLowerCase().lines()
+.filter(s -> s.startsWith("content-length"))
+.findFirst().orElse(null);
+int contentLength = 0;
+if (contentLengthHeader != null) {
+contentLength = Integer.parseInt(contentLengthHeader.split(":")[1].trim());
+}
+
+char[] bodyChars = new char[contentLength];
+if (contentLength > 0) {
+in.read(bodyChars, 0, contentLength);
+}
+String body = new String(bodyChars);
+
+if (request.toString().startsWith("POST")) {
+// parse username and password from body
+String[] params = body.split("&");
+String username = "";
+String password = "";
+for (String param : params) {
+if (param.startsWith("username=")) {
+username = URLDecoder.decode(param.substring(9), StandardCharsets.UTF_8.name());
+} else if (param.startsWith("password=")) {
+password = URLDecoder.decode(param.substring(9), StandardCharsets.UTF_8.name());
+}
+}
+String responseBody = generateDisplayPage(username, password);
+writeHttpResponse(out, 200, responseBody);
+} else {
+writeHttpResponse(out, 200, getFormPage());
+}
+
+socket.close();
+} catch (Exception e) {
+// ignore exceptions for simplicity
+}
+}
+
+private static void writeHttpResponse(OutputStream out, int statusCode, String body) throws IOException {
+String statusText = (statusCode == 200) ? "OK" : "Internal Server Error";
+byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+String header = "HTTP/1.1 " + statusCode + " " + statusText + "\r\n" +
+"Content-Type: text/html; charset=utf-8\r\n" +
+"Content-Length: " + bytes.length + "\r\n" +
+"Connection: close\r\n" +
+"\r\n";
+out.write(header.getBytes(StandardCharsets.UTF_8));
+out.write(bytes);
+}
+
+private static String getFormPage() {
+return """
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Login Form</title>
+    <style>
+        body {
+            background: #f0f0f0;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            width: 320px;
+            margin: 100px auto;
+            padding: 24px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input[type='text'],
+        input[type='password'] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #357ae8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Login</h2>
+        <form method="POST">
+            <div class="input-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            <div class="input-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button class="submit-btn" type="submit">Submit</button>
+        </form>
+    </div>
+</body>
+
+</html>
+""";
+}
+
+private static String generateDisplayPage(String username, String password) {
+return "
+<!DOCTYPE html>\n" +
+"<html>\n" +
+"
+
+<head>\n" +
+    " <title>Credentials Submitted</title>\n" +
+    " <style>
+        \n" +
+"        body { background: #f8fff0; font-family: Arial; }\n"+"        .display-box {\n"+"            width: 340px; margin: 100px auto; padding: 24px;\n"+"            background: #fff;\n"+"            border-radius: 8px;\n"+"            box-shadow: 0 2px 8px rgba(80,180,80,0.15);\n"+"            text-align: center;\n"+"        }\n"+"        .display-box p { font-size: 18px; margin: 10px 0; }\n"+"        .back-link { margin-top: 18px; color: #4c8f32; display: inline-block; text-decoration: none; }\n"+"        .back-link:hover { text-decoration: underline; }\n"+"    
+    </style>\n" +
+    "</head>\n" +
+"
+
+<body>\n" +
+    "<div class='display-box'>\n" +
+        " <h2>Your Credentials</h2>\n" +
+        " <p><strong>Username:</strong> " + htmlEscape(username) + "</p>\n" +
+        " <p><strong>Password:</strong> " + htmlEscape(password) + "</p>\n" +
+        " <a href='/' class='back-link'>&larr; Back</a>\n" +
+        "</div>\n" +
+    "</body>\n" +
+"
+
+</html>";
+}
+
+private static String htmlEscape(String s) {
+return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;" ).replace(">", "&gt;").replace("\"", "&quot;");
+    }
+    }

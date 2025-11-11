@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSK Flowers</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+
+<body>
+    <header>
+        <h1>🌸 PSK Flowers 🌸</h1>
+        <div class="cart-header">
+            <button class="cart-toggle" id="cartToggle">
+                🛒 Cart <span class="cart-count" id="cartCount">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <section class="flowers-section">
+            <h2>Our Flower Varieties</h2>
+            <div class="flowers-grid" id="flowersGrid">
+                <!-- Flowers will be dynamically added here -->
+            </div>
+        </section>
+
+        <section class="cart-section" id="cartSection">
+            <div class="cart-header-inner">
+                <h2>Your Cart</h2>
+                <button class="close-cart" id="closeCart">✕</button>
+            </div>
+            <div class="cart-items" id="cartItems">
+                <p class="empty-cart">Your cart is empty</p>
+            </div>
+            <div class="cart-footer">
+                <button class="clear-cart-btn" id="clearCart">Clear Cart</button>
+                <button class="checkout-btn" id="checkoutBtn">Proceed to Payment</button>
+            </div>
+        </section>
+
+        <section class="payment-section" id="paymentSection">
+            <div class="payment-header">
+                <h2>Payment</h2>
+                <button class="close-payment" id="closePayment">✕</button>
+            </div>
+            <div class="payment-content">
+                <p class="payment-instruction">Scan the QR code below to complete your payment via UPI</p>
+                <div class="qr-code-container" id="qrCodeContainer"></div>
+                <p class="payment-note">After payment, please contact us with your order details</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
